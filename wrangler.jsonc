@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "somont-parking-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "vars": {
+    "SITE_SLUG": "somont",
+    "SITE_ORIGIN": "https://somont.parkingattendant.com",
+    "PUBLIC_URL": "https://somont-parking-mcp.sushruth-sastry.workers.dev"
+  },
+  // Your own deployment: npx wrangler kv namespace create OAUTH_KV / USERS, and replace these ids.
+  "kv_namespaces": [
+    { "binding": "OAUTH_KV", "id": "a7063b1bf968472fb5e70c40c8591330" },
+    { "binding": "USERS", "id": "03293bfa92cd4bd785154ff5314a3db8" }
+  ],
+  "observability": { "enabled": true }
+  // Secret (never commit): npx wrangler secret put ENCRYPTION_KEY   (e.g. `openssl rand -base64 32`)
+}

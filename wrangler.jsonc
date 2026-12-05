@@ -6,13 +6,17 @@
   "vars": {
     "SITE_SLUG": "somont",
     "SITE_ORIGIN": "https://somont.parkingattendant.com",
-    "PUBLIC_URL": "https://somont-parking-mcp.sushruth-sastry.workers.dev"
+    "PUBLIC_URL": "https://parking.sushruth.dev"
   },
   // Your own deployment: npx wrangler kv namespace create OAUTH_KV / USERS, and replace these ids.
   "kv_namespaces": [
     { "binding": "OAUTH_KV", "id": "a7063b1bf968472fb5e70c40c8591330" },
     { "binding": "USERS", "id": "03293bfa92cd4bd785154ff5314a3db8" }
   ],
+  // One public URL: OAuth metadata is built from PUBLIC_URL.
+  "routes": [{ "pattern": "parking.sushruth.dev", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false,
   "observability": { "enabled": true }
   // Secret (never commit): npx wrangler secret put ENCRYPTION_KEY   (e.g. `openssl rand -base64 32`)
 }

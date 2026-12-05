@@ -70,7 +70,7 @@ If you lose `ENCRYPTION_KEY`, stored passcodes cannot be read; users just sign i
 npm install
 npx wrangler kv namespace create OAUTH_KV
 npx wrangler kv namespace create USERS
-# replace both ids and PUBLIC_URL in wrangler.jsonc with yours
+# in wrangler.jsonc: replace both ids, PUBLIC_URL and the routes domain with yours
 openssl rand -base64 32 | npx wrangler secret put ENCRYPTION_KEY
 npx wrangler deploy
 ```

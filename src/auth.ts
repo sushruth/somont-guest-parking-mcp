@@ -41,7 +41,7 @@ function page(body: string, headers?: Headers, status = 200) {
 body{max-width:28rem;margin:2rem auto;padding:0 1rem;line-height:1.45}
 h1{font-size:1.35rem;margin-bottom:.25rem}
 label{display:block;margin:.8rem 0 .2rem;font-weight:600}
-input{width:100%;box-sizing:border-box;padding:.6rem;font-size:1rem;border:1px solid #8888;border-radius:.4rem}
+input,select{width:100%;box-sizing:border-box;padding:.6rem;font-size:1rem;border:1px solid #8888;border-radius:.4rem}
 .row{display:flex;gap:.6rem}.row>*{flex:1}
 button{margin-top:1.2rem;padding:.7rem 1rem;font-size:1rem;border-radius:.4rem;border:0;background:#2563eb;color:#fff;width:100%}
 button.secondary{background:transparent;color:inherit;border:1px solid #8888}
@@ -53,12 +53,40 @@ button.secondary{background:transparent;color:inherit;border:1px solid #8888}
   );
 }
 
+/** Units grouped by building, in number order. Falls back to a text field. */
+function unitField(units: Record<string, string>, selected = ""): string {
+  const keys = Object.keys(units);
+  if (!keys.length) return `<input id="unit" name="unit" required placeholder="Building 14 unit 20" value="${esc(selected)}" autocomplete="off">`;
+  const parse = (k: string) => {
+    const m = k.match(/^BLD(\d+)UNIT(\d+)(.*)$/i);
+    return m ? { b: +m[1], u: +m[2], rest: m[3], label: `Building ${m[1]}, unit ${m[2]}${m[3]}` } : { b: Infinity, u: 0, rest: k, label: units[k] };
+  };
+  const groups = new Map<string, string[]>();
+  for (const k of keys.sort((x, y) => {
+    const a = parse(x), b = parse(y);
+    return a.b - b.b || a.u - b.u || a.rest.localeCompare(b.rest);
+  })) {
+    const p = parse(k);
+    const g = Number.isFinite(p.b) ? `Building ${p.b}` : "Other";
+    const sel = k === selected ? " selected" : "";
+    (groups.get(g) ?? groups.set(g, []).get(g)!).push(`<option value="${esc(k)}"${sel}>${esc(p.label)}</option>`);
+  }
+  const opts = [...groups].map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join("");
+  return `<select id="unit" name="unit" required><option value="" disabled${selected ? "" : " selected"}>Choose your unit</option>${opts}</select>`;
+}
+
 async function renderForm(env: Env, request: Request, error?: string, values: Record<string, string> = {}) {
   const authReq = await env.OAUTH_PROVIDER.parseAuthRequest(request);
   const consent = await env.OAUTH_PROVIDER.describeConsent(authReq);
   const tx = await env.OAUTH_PROVIDER.beginConsent(authReq);
   const url = new URL(request.url);
   const s = site(env);
+  let units: Record<string, string> = {};
+  try {
+    units = (await new PropertyBoss(s).location()).units;
+  } catch (e) {
+    console.error("unit list failed", e); // fall back to a text field
+  }
   return page(
     `<h1>Guest Parking for ${esc(s.slug.toUpperCase())}</h1>
 <p class="note">Sign in with your unit and resident passcode from ${esc(s.origin.replace(/^https?:\/\//, ""))}.</p>
@@ -68,7 +96,7 @@ ${error ? `<p class="err">${esc(error)}</p>` : ""}
 <form method="post" action="/authorize${esc(url.search)}">
 <input type="hidden" name="handle" value="${esc(tx.handle)}">
 <label for="unit">Unit</label>
-<input id="unit" name="unit" required placeholder="Building 14 unit 20" value="${esc(values.unit)}" autocomplete="off">
+${unitField(units, values.unit)}
 <label for="passcode">Resident passcode</label>
 <input id="passcode" name="passcode" type="password" required inputmode="numeric" autocomplete="current-password">
 <label for="name">Your name</label>

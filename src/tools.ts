@@ -425,7 +425,7 @@ export function registerTools(server: McpServer, s: Session) {
         "Advanced: read-only GET of any api.propertyboss.io/v1 path with the resident's token, e.g. 'locations/{location}/tenants/{tenant}/permits'. Use {location} and {tenant} placeholders. Returns raw JSON (truncated).",
       inputSchema: {
         path: z.string(),
-        query: z.record(z.string(), z.string()).optional(),
+        query: z.string().optional().describe("URL query string, e.g. 'days=30&type=guest'"),
         authenticated: z.boolean().default(true),
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
@@ -433,7 +433,7 @@ export function registerTools(server: McpServer, s: Session) {
     wrap(async (a) => {
       const u = await s.user();
       const path = a.path.replaceAll("{location}", u.locationId).replaceAll("{tenant}", u.tenantId);
-      const d = await s.pb.rawGet(path, a.query || {}, a.authenticated ? await s.token(u) : undefined);
+      const d = await s.pb.rawGet(path, Object.fromEntries(new URLSearchParams(a.query || "")), a.authenticated ? await s.token(u) : undefined);
       const text = JSON.stringify(d);
       return ok(text.length > 20000 ? text.slice(0, 20000) + "…(truncated)" : text);
     }),

@@ -53,7 +53,7 @@ export class Schema<T> {
     });
   }
   email(): Schema<T> {
-    return this.with({ format: "email" }, (v, k) => {
+    return this.with({}, (v, k) => {
       const out = this.check(v, k) as any;
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(out)) throw new Error(`${k} must be an email address`);
       return out;
@@ -103,11 +103,16 @@ const record = <T>(_key: Schema<string>, value: Schema<T>) =>
 
 /** One of fixed values (numbers or strings). */
 const oneOf = <const V extends readonly (string | number)[]>(values: V) =>
-  new Schema<V[number]>({ enum: [...values] }, (v, k) => {
+  new Schema<V[number]>(
+    values.every((x) => typeof x === "string")
+      ? { type: "string", enum: [...values] }
+      : { type: typeof values[0] === "number" && values.every(Number.isInteger) ? "integer" : "number", description: `One of: ${values.join(", ")}` },
+    (v, k) => {
     const hit = values.find((x) => x === v || String(x) === String(v));
-    if (hit === undefined) throw new Error(`${k} must be one of ${values.join(", ")}`);
-    return hit;
-  });
+      if (hit === undefined) throw new Error(`${k} must be one of ${values.join(", ")}`);
+      return hit;
+    },
+  );
 
 export const z = { string, number, boolean, array, record, oneOf };
 
@@ -122,7 +127,6 @@ export function objectSchema(shape: Shape) {
     type: "object",
     properties: Object.fromEntries(Object.entries(shape).map(([k, s]) => [k, s.json])),
     ...(required.length ? { required } : {}),
-    additionalProperties: false,
   };
 }
 

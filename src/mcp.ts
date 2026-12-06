@@ -5,7 +5,7 @@
  */
 import { objectSchema, parseObject, type Infer, type Shape } from "./schema";
 
-const SUPPORTED = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const SUPPORTED = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 

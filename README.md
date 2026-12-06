@@ -13,6 +13,8 @@ A remote [MCP](https://modelcontextprotocol.io) server that lets an AI assistant
 
 Booking, cancelling and sending always return a **preview first**. The assistant must show it and get a yes before it calls again with `confirm: true`.
 
+Every tool carries accurate MCP annotations. Reads and the two preview tools are marked read-only, so clients that ask before every write (such as Gemini) do not ask for them. Writes that change or remove data are marked destructive.
+
 ## Connect
 
 Add the server URL to any MCP client that supports remote servers with OAuth:
@@ -44,8 +46,8 @@ You sign in once. The client keeps a refresh token that does not expire, so you 
 | `list_violations` | Violations on the unit |
 | `check_vehicle` | Is this plate permitted right now? |
 | `get_safelist` | The site's public current safelist |
-| `book_guest_parking` | Book a permit (preview → confirm) |
-| `cancel_permit` | End a permit now (preview → confirm) |
+| `preview_booking`, `book_guest_parking` | Preview, then book a permit |
+| `preview_cancel`, `cancel_permit` | Preview, then end a permit now |
 | `send_permit_link` | Text or email a permit link to a guest (confirm) |
 | `create_guest_link` | Private link a guest uses to register their own car (confirm) |
 | `email_passcode_link` | The site's "Forgot passcode" email (confirm) |

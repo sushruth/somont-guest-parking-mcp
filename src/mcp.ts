@@ -55,6 +55,27 @@ export class McpServer {
     });
   }
 
+  /**
+   * Register a read-only tool that runs an existing confirm-gated tool with
+   * confirm=false. Clients that ask before every non-read-only call (Gemini)
+   * then show previews without a prompt.
+   */
+  registerPreview(name: string, of: string, config: { title: string; description: string }) {
+    const base = this.tools.get(of);
+    if (!base) throw new Error(`No tool ${of}`);
+    const { confirm: _, ...shape } = base.shape;
+    this.tools.set(name, {
+      def: {
+        name,
+        ...config,
+        inputSchema: objectSchema(shape),
+        annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
+      },
+      shape,
+      run: (args) => base.run({ ...args, confirm: false }),
+    });
+  }
+
   private async dispatch(msg: RpcRequest): Promise<object | undefined> {
     const isNotification = msg.id === undefined;
     const reply = (result: unknown) => ({ jsonrpc: "2.0", id: msg.id ?? null, result });
@@ -71,7 +92,7 @@ export class McpServer {
           capabilities: { tools: { listChanged: false } },
           serverInfo: this.info,
           instructions:
-            "Guest parking for one resident. Booking, cancelling and sending tools return a preview unless confirm=true: " +
+            "Guest parking for one resident. Booking, cancelling and sending tools return a preview unless confirm=true (preview_booking and preview_cancel give the same preview as read-only tools): " +
             "always show the preview to the user and get a clear yes before calling again with confirm=true.",
         });
       }

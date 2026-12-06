@@ -125,7 +125,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Get my parking profile",
       description: "Show the signed-in resident's unit, contact details and saved vehicles. The passcode is never returned.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     wrap(async () => ok("Profile:", publicProfile(await s.user()))),
   );
@@ -142,7 +142,7 @@ export function registerTools(server: McpServer, s: Session) {
         phone: z.string().min(7).optional(),
         passcode: z.string().min(1).optional().describe("New resident passcode, only if the user gave one."),
       },
-      annotations: { idempotentHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -167,7 +167,7 @@ export function registerTools(server: McpServer, s: Session) {
       description:
         "Read the unit's current passcode from the parking site (GET accounts/{tenant}/auth/code) and re-store it encrypted. Use if management rotated it while the old one still works. Never shows the passcode.",
       inputSchema: {},
-      annotations: { idempotentHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     wrap(async () => {
       const u = await s.user();
@@ -188,7 +188,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Delete my data",
       description: "Delete this resident's profile and encrypted passcode from this MCP server. The unit's shared vehicles stay. Requires confirm: true.",
       inputSchema: { confirm: z.boolean().default(false) },
-      annotations: { destructiveHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -206,7 +206,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "List saved vehicles",
       description: "List the unit's saved guest vehicles (shared by everyone signed in to this unit) with nicknames, plates and descriptions.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     wrap(async () => {
       const u = await s.user();
@@ -226,7 +226,7 @@ export function registerTools(server: McpServer, s: Session) {
         description: z.string().optional().describe("Color, make, model, owner, e.g. 'yellow Honda Fit, mom's car'"),
         aliases: z.array(z.string()).optional().describe("Other names, e.g. ['mom's car']"),
       },
-      annotations: { idempotentHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -249,7 +249,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Remove a saved vehicle",
       description: "Remove a saved vehicle by nickname or plate.",
       inputSchema: { vehicle: z.string().describe("Nickname or plate") },
-      annotations: { destructiveHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -269,7 +269,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Guest parking rules",
       description: "Guest parking rules for the property: when permits are required, allowed durations, how far ahead you can book, and limits.",
       inputSchema: {},
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async () => {
       const loc = await s.location();
@@ -291,7 +291,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Guest parking usage",
       description: "Hours of guest parking used and still available for the unit this calendar week and month.",
       inputSchema: {},
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async () => {
       const u = await s.user();
@@ -311,7 +311,7 @@ export function registerTools(server: McpServer, s: Session) {
         days_back: z.number().int().min(1).max(365).default(14),
         all_types: z.boolean().default(false),
       },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -340,7 +340,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Get a permit",
       description: "Full details of one permit by id (GET permits/{id}).",
       inputSchema: { permit_id: z.string().min(4) },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const loc = await s.location();
@@ -357,7 +357,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "List violations",
       description: "Parking violations recorded for the unit in the last N days.",
       inputSchema: { days_back: z.number().int().min(1).max(730).default(365) },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -381,7 +381,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Check a vehicle",
       description: "Check whether a plate (or saved nickname) has a valid permit at the property right now, and which kind (public plate lookup).",
       inputSchema: { vehicle: z.string() },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -406,7 +406,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Current safelist",
       description: "Plates with a currently valid temporary permit at the property (the site's public 'Current Safelist'). Optionally filter by plate.",
       inputSchema: { plate: z.string().optional() },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const loc = await s.location();
@@ -428,7 +428,7 @@ export function registerTools(server: McpServer, s: Session) {
         query: z.string().optional().describe("URL query string, e.g. 'days=30&type=guest'"),
         authenticated: z.boolean().default(true),
       },
-      annotations: { readOnlyHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -448,7 +448,7 @@ export function registerTools(server: McpServer, s: Session) {
       description:
         "Register a guest parking permit. `vehicle` may be a saved nickname ('my mustang', 'yellow car') or a plate. " +
         "Name, email and phone come from the profile unless given. " +
-        "ALWAYS call first with confirm=false to get a preview, show it to the user, and only call again with confirm=true after the user says yes.",
+        "ALWAYS get a preview first with preview_booking (or confirm=false), show it to the user, and only call this with confirm=true after the user says yes.",
       inputSchema: {
         vehicle: z.string().describe("Saved nickname, description words, or plate"),
         hours: z.number().int().min(1).max(48),
@@ -461,7 +461,7 @@ export function registerTools(server: McpServer, s: Session) {
         phone: z.string().optional(),
         confirm: z.boolean().default(false).describe("false = preview only. true = submit (only after the user agreed)."),
       },
-      annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -544,13 +544,13 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Cancel a guest permit",
       description:
         "Cancel (end now) an active or upcoming permit (PUT permits/{id}/expires). Get the id from list_permits. " +
-        "Call with confirm=false first, show the user which permit will end, then confirm=true after they agree.",
+        "First get a preview with preview_cancel (or confirm=false), show the user which permit will end, then call this with confirm=true after they agree.",
       inputSchema: {
         permit_id: z.string().min(4),
         notify: z.string().optional().describe("Email or phone for the cancellation confirmation; defaults to profile email"),
         confirm: z.boolean().default(false),
       },
-      annotations: { destructiveHint: true, openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -575,7 +575,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Send a permit link",
       description: "Send a permit's link to an email or phone (POST send), e.g. to the guest. Requires confirm: true after the user agrees.",
       inputSchema: { permit_id: z.string().min(4), to: z.string().min(5), confirm: z.boolean().default(false) },
-      annotations: { openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       if (!a.confirm) return ok(`PREVIEW ONLY – would send permit ${a.permit_id} to ${a.to}. Ask the user, then confirm: true.`);
@@ -594,7 +594,7 @@ export function registerTools(server: McpServer, s: Session) {
         lifetime_hours: z.oneOf([4, 12, 24, 48, 72, 168] as const).default(24),
         confirm: z.boolean().default(false),
       },
-      annotations: { openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -613,7 +613,7 @@ export function registerTools(server: McpServer, s: Session) {
       title: "Email passcode recovery link",
       description: "Ask the parking site to email a temporary access link for the unit (the site's 'Forgot Passcode'). Requires confirm: true.",
       inputSchema: { email: z.string().email().optional(), confirm: z.boolean().default(false) },
-      annotations: { openWorldHint: true },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true },
     },
     wrap(async (a) => {
       const u = await s.user();
@@ -623,4 +623,16 @@ export function registerTools(server: McpServer, s: Session) {
       return ok(`Requested. The site sends the link to ${to} if that email is on file for the unit.`);
     }),
   );
+
+  // Read-only previews, so clients that prompt before every write do not prompt for a preview.
+  server.registerPreview("preview_booking", "book_guest_parking", {
+    title: "Preview a guest parking booking",
+    description:
+      "Show what book_guest_parking would book (vehicle, times, contact, hours left). Books nothing. Show it to the user; if they say yes, call book_guest_parking with the same arguments and confirm=true.",
+  });
+  server.registerPreview("preview_cancel", "cancel_permit", {
+    title: "Preview cancelling a permit",
+    description:
+      "Show which permit cancel_permit would end. Cancels nothing. Show it to the user; if they say yes, call cancel_permit with confirm=true.",
+  });
 }

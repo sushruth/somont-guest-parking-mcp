@@ -186,7 +186,7 @@ export function registerTools(server: McpServer, s: Session) {
     "delete_my_account",
     {
       title: "Delete my data",
-      description: "Delete this resident's profile, encrypted passcode and saved vehicles from this MCP server. Requires confirm: true.",
+      description: "Delete this resident's profile and encrypted passcode from this MCP server. The unit's shared vehicles stay. Requires confirm: true.",
       inputSchema: { confirm: z.boolean().default(false) },
       annotations: { destructiveHint: true },
     },
@@ -204,7 +204,7 @@ export function registerTools(server: McpServer, s: Session) {
     "list_vehicles",
     {
       title: "List saved vehicles",
-      description: "List the resident's saved guest vehicles with nicknames, plates and descriptions.",
+      description: "List the unit's saved guest vehicles (shared by everyone signed in to this unit) with nicknames, plates and descriptions.",
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
@@ -219,7 +219,7 @@ export function registerTools(server: McpServer, s: Session) {
     {
       title: "Save a vehicle",
       description:
-        'Save or update a vehicle with a nickname, e.g. nickname "my mustang", plate "7ABC123", description "red Ford Mustang". Description words (color, make) help match phrases like "yellow car". If the plate or nickname already exists, it is updated.',
+        'Save or update a vehicle with a nickname, e.g. nickname "my mustang", plate "7ABC123", description "red Ford Mustang". Description words (color, make) help match phrases like "yellow car". If the plate or nickname already exists, it is updated. Vehicles are shared by everyone signed in to the same unit.',
       inputSchema: {
         nickname: z.string().min(1),
         plate: z.string().min(2).max(10),
@@ -238,7 +238,7 @@ export function registerTools(server: McpServer, s: Session) {
         v = { id: crypto.randomUUID(), nickname: nick, plate, description: a.description, aliases: a.aliases };
         u.vehicles.push(v);
       }
-      await s.store.put(u);
+      await s.store.putVehicles(u);
       return ok(`Saved "${v.nickname}" (${v.plate}).`);
     }),
   );
@@ -256,7 +256,7 @@ export function registerTools(server: McpServer, s: Session) {
       const m = matchVehicle(u.vehicles, a.vehicle);
       if (!m.match) return err(m.candidates.length ? `Ambiguous: ${m.candidates.map((v) => v.nickname).join(", ")}` : "No such vehicle.");
       u.vehicles = u.vehicles.filter((v) => v.id !== m.match!.id);
-      await s.store.put(u);
+      await s.store.putVehicles(u);
       return ok(`Removed "${m.match.nickname}" (${m.match.plate}).`);
     }),
   );

@@ -1,7 +1,9 @@
 /**
  * Per-resident storage in Workers KV.
  *
- * Key `user:<userId>` holds one JSON record. The passcode is never stored in
+ * Key `user:<userId>` holds one JSON record per resident. Saved vehicles are
+ * shared by everyone signed in to the same unit: key `unit:<site>:<unitKey>`.
+ * The passcode is never stored in
  * plain text: it is sealed with AES-256-GCM using a key derived (HKDF-SHA256)
  * from the ENCRYPTION_KEY Worker secret plus the user id, so each user has a
  * distinct key and a leaked KV dump is useless without the secret.
@@ -26,6 +28,7 @@ export interface UserRecord {
   email: string;
   phone: string;
   passcode: Sealed;
+  /** The unit's shared vehicles (stored under the unit key, not in the user record). */
   vehicles: Vehicle[];
   createdAt: string;
   updatedAt: string;
@@ -80,18 +83,45 @@ export async function makeUserId(site: string, unitKey: string, email: string) {
 export class UserStore {
   constructor(private kv: KVNamespace) {}
 
+  private unitKey = (u: Pick<UserRecord, "site" | "unitKey">) => `unit:${u.site}:${u.unitKey}`;
+
+  /** The user record, with the unit's shared vehicles in `vehicles`. */
   async get(userId: string): Promise<UserRecord | null> {
-    return this.kv.get<UserRecord>("user:" + userId, "json");
+    const u = await this.kv.get<UserRecord>("user:" + userId, "json");
+    if (!u) return null;
+    const shared = (await this.kv.get<{ vehicles: Vehicle[] }>(this.unitKey(u), "json"))?.vehicles ?? [];
+    const own = u.vehicles ?? [];
+    u.vehicles = mergeVehicles(shared, own);
+    if (own.length) {
+      // One-time move of vehicles saved before they were shared by the unit.
+      await this.putVehicles(u);
+      await this.put(u);
+    }
+    return u;
   }
 
+  /** Save the user's profile. Vehicles are not touched: use putVehicles. */
   async put(u: UserRecord) {
     u.updatedAt = new Date().toISOString();
-    await this.kv.put("user:" + u.userId, JSON.stringify(u));
+    await this.kv.put("user:" + u.userId, JSON.stringify({ ...u, vehicles: [] }));
   }
 
+  /** Save `u.vehicles` as the unit's shared vehicle list. */
+  async putVehicles(u: UserRecord) {
+    await this.kv.put(this.unitKey(u), JSON.stringify({ vehicles: u.vehicles, updatedAt: new Date().toISOString() }));
+  }
+
+  /** Delete the user's profile. The unit's shared vehicles stay. */
   async delete(userId: string) {
     await this.kv.delete("user:" + userId);
   }
+}
+
+/** Add vehicles from `extra` whose plate is not already in `base`. */
+export function mergeVehicles(base: Vehicle[], extra: Vehicle[]): Vehicle[] {
+  const out = [...base];
+  for (const v of extra) if (!out.some((x) => normalizePlate(x.plate) === normalizePlate(v.plate))) out.push(v);
+  return out;
 }
 
 // ---------- Vehicles ----------

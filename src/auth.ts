@@ -200,7 +200,7 @@ export const authHandler = {
       email: values.email,
       phone,
       passcode: await seal(env.ENCRYPTION_KEY, userId, passcode),
-      vehicles: existing?.vehicles || [],
+      vehicles: [], // vehicles live in the unit record
       createdAt: existing?.createdAt || now,
       updatedAt: now,
     };

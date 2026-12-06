@@ -37,7 +37,7 @@ You sign in once. The client keeps a refresh token that does not expire, so you 
 |---|---|
 | `get_profile`, `update_profile` | Show or change name, email, phone, passcode (passcode is never shown) |
 | `sync_passcode` | Re-read the unit's current passcode from the site and re-store it |
-| `list_vehicles`, `save_vehicle`, `remove_vehicle` | Saved vehicles with nicknames, descriptions and aliases |
+| `list_vehicles`, `save_vehicle`, `remove_vehicle` | Saved vehicles with nicknames, descriptions and aliases, shared by the unit |
 | `get_parking_rules` | Hours, limits, booking window |
 | `get_usage` | Hours used and left this week and month |
 | `list_permits`, `get_permit` | Active, upcoming and past permits |
@@ -57,7 +57,7 @@ Vehicle references are matched by plate, nickname, alias, or description words: 
 ## How data is stored
 
 - **Identity:** a resident is `site + unit + email`, hashed into a user id. Proof is the unit passcode, verified with the parking site at sign-in.
-- **Storage:** one Workers KV record per user (`USERS` namespace): unit, name, email, phone, vehicles, encrypted passcode.
+- **Storage:** Workers KV (`USERS` namespace). One record per user: unit, name, email, phone, encrypted passcode. One record per unit: saved vehicles, shared by everyone in the unit (for example, two people in one household).
 - **Passcode encryption:** AES-256-GCM. The key is derived per user with HKDF-SHA256 from the `ENCRYPTION_KEY` Worker secret and the user id. KV contents alone cannot decrypt it.
 - **OAuth:** grants and tokens are kept by [`@cloudflare/workers-oauth-provider`](https://github.com/cloudflare/workers-oauth-provider) in the `OAUTH_KV` namespace (stored hashed).
 - **Never in the repo:** no passcodes, keys, tokens or account ids. The only secret is `ENCRYPTION_KEY`, set with `wrangler secret put`.

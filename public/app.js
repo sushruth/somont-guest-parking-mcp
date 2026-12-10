@@ -53,7 +53,7 @@ async function showLogin(error = "") {
     h("label", {}, "Name", h("input", { name: "name", autocomplete: "name" })),
     h("label", {}, "Mobile phone", h("input", { name: "phone", type: "tel", autocomplete: "tel" })));
   const form = h("form.login", {},
-    h("h1", {}, "Parking"),
+    h("h1", {}, "Somont Community Parking"),
     h("label", {}, "Unit", unit),
     h("label", {}, "Passcode", h("input", { name: "passcode", type: "password", inputmode: "numeric", autocomplete: "current-password", required: true })),
     h("label", {}, "Email", h("input", { name: "email", type: "email", autocomplete: "email", required: true })),
@@ -151,10 +151,13 @@ async function run(li, fn) {
 
 function render() {
   if (!data) return;
+  const unit = /BLD\s*(\d+)\s*UNIT\s*#?\s*(\w+)/i.exec(data.unit || "");
   const head = h("header", {},
-    h("h1", {}, "Parking"),
-    h("span.sub", {}, data.hoursLeft != null ? `${data.hoursLeft}h left this week` : ""),
-    h("span.grow"),
+    h("div.grow", {},
+      h("h1", {}, "Somont Community Parking"),
+      h("div.sub", {},
+        [unit ? `Building ${unit[1]}, Unit ${unit[2]}` : data.unit, data.hoursLeft != null ? `${data.hoursLeft}h left this week` : null]
+          .filter(Boolean).join(" · "))),
     h("button.link", { type: "button", onclick: () => { editing = !editing; render(); } }, editing ? "Done" : "Edit"));
   const list = data.cars.length
     ? h("ul", {}, data.cars.map(carRow))

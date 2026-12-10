@@ -110,6 +110,20 @@ li.car { border-radius: 20px; overflow: hidden; transition: opacity .2s; }
 .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 16px 16px 18px; }
 .name { font-weight: 560; font-size: 15.5px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; min-width: 0; }
 .acts { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-top: 1px solid var(--hair); background: var(--well); }
+/* The action strip slides out under the card when it is tapped. */
+.drawer { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2, .8, .2, 1); }
+.clip { overflow: hidden; min-height: 0; }
+li.open .drawer { grid-template-rows: 1fr; }
+.tap .top { cursor: pointer; }
+.tap .top:active { background: var(--well); }
+li.car.tap.open { border-color: color-mix(in srgb, var(--text) 16%, transparent); }
+.drawer .chip, .drawer .when { opacity: 0; transform: translateY(-8px); transition: opacity .2s ease, transform .3s cubic-bezier(.2, .8, .2, 1); }
+li.open .drawer .chip, li.open .drawer .when { opacity: 1; transform: none; }
+li.open .drawer .chip:nth-child(2) { transition-delay: .03s; }
+li.open .drawer .chip:nth-child(3) { transition-delay: .06s; }
+li.open .drawer .chip:nth-child(4) { transition-delay: .09s; }
+li.open .drawer .chip:nth-child(5) { transition-delay: .12s; }
+.edit .drawer { display: none; }
 .chip {
   flex: 1; display: grid; place-items: center; height: 30px; padding: 0 8px;
   border-radius: 999px; background: var(--glass-2); border: 1px solid var(--hair);
@@ -117,7 +131,7 @@ li.car { border-radius: 20px; overflow: hidden; transition: opacity .2s; }
   font-weight: 560; font-size: 13px; font-variant-numeric: tabular-nums;
   transition: transform .12s ease, background-color .12s ease;
 }
-.chip:active:not(:disabled) { transform: scale(.96); background: var(--glass-3); }
+li.open .drawer .chip:active:not(:disabled) { transform: scale(.95); background: var(--glass-3); transition-delay: 0s; }
 .chip.cancel { flex: none; color: var(--danger); padding: 0 14px; }
 .chip svg { width: 15px; height: 15px; fill: currentColor; }
 .when { flex: 1; display: inline-flex; align-items: center; gap: 7px; padding-left: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -139,8 +153,8 @@ li.car { border-radius: 20px; overflow: hidden; transition: opacity .2s; }
   background-image:
     radial-gradient(circle at 4px 4px, rgba(0, 0, 0, .22) 0 1px, transparent 1.4px),
     radial-gradient(circle at calc(100% - 4px) 4px, rgba(0, 0, 0, .22) 0 1px, transparent 1.4px);
-  font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 500; font-size: 12px; line-height: 1;
-  letter-spacing: .07em; color: var(--ink); text-transform: uppercase;
+  font-weight: 650; font-size: 12px; line-height: 1;
+  letter-spacing: .06em; color: var(--ink); text-transform: uppercase; font-variant-numeric: tabular-nums;
 }
 .plate .d { color: var(--num); }
 

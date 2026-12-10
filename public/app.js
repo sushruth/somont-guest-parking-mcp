@@ -5,6 +5,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const app = $("#app");
 let data = null; // last /api/state
 let editing = false;
+let openId = null; // the card whose actions are showing
 let busy = false;
 
 /** Build an element: h("div.cls", { onclick }, child, "text") */
@@ -131,14 +132,30 @@ function carRow(car) {
     return li;
   }
   const act = (label, fn, cls = "") =>
-    h("button.chip" + cls, { type: "button", title: cls === ".night" ? "Overnight (to 7 AM)" : null, onclick: () => run(li, fn) }, label);
-  li.append(h("div.acts", {}, p
+    h("button.chip" + cls, { type: "button", title: cls === ".night" ? "Overnight (to 7 AM)" : null, onclick: (e) => { e.stopPropagation(); run(li, fn); } }, label);
+  const acts = h("div.acts", {}, p
     ? [h("span.when", {}, permitLine(p)), act("Cancel", () => api("POST", "cancel", { permit: p.id }), ".cancel")]
     : [
         ...["1", "2", "3", "5"].map((n) => act(n + "h", () => api("POST", "park", { car: car.id, option: n }))),
         act(moon(), () => api("POST", "park", { car: car.id, option: "night" }), ".night"),
-      ]));
+      ]);
+  li.append(h("div.drawer", {}, h("div.clip", {}, acts)));
+  if (p) li.classList.add("open"); // parked: time and Cancel always show
+  else {
+    li.classList.add("tap");
+    if (openId === car.id) li.classList.add("open");
+    li.querySelector(".top").addEventListener("click", () => toggle(li, car.id));
+  }
   return li;
+}
+
+/** Slide one card's actions out; close any other. */
+function toggle(li, id) {
+  const opening = openId !== id;
+  document.querySelectorAll("li.car.tap.open").forEach((x) => x.classList.remove("open"));
+  openId = opening ? id : null;
+  if (opening) li.classList.add("open");
+  navigator.vibrate?.(5);
 }
 
 async function run(li, fn) {

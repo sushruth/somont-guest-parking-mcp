@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Parking</title>
+<meta name="theme-color" content="#f6f6f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0c0c0d" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Parking">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<link rel="stylesheet" href="/app.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<main id="app" aria-live="polite"></main>
+<div id="toast" role="status" hidden></div>
+<dialog id="car">
+  <form method="dialog" id="carForm">
+    <h2 id="carTitle">Add car</h2>
+    <label>Name<input name="nickname" required maxlength="40" placeholder="Yellow car" autocomplete="off"></label>
+    <label>Plate<input name="plate" required maxlength="10" placeholder="9XUV459" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+    <label>Also called<input name="aliases" placeholder="Mustang, my car" autocomplete="off"></label>
+    <p class="err" id="carErr"></p>
+    <div class="row">
+      <button type="button" class="ghost danger" id="carDelete" hidden>Delete</button>
+      <span class="grow"></span>
+      <button type="button" class="ghost" id="carCancel">Cancel</button>
+      <button type="submit" class="primary" value="save">Save</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

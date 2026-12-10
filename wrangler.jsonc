@@ -17,6 +17,8 @@
   "routes": [{ "pattern": "parking.sushruth.dev", "custom_domain": true }],
   "workers_dev": false,
   "preview_urls": false,
+  // The web app (PWA). Files here are served as is; everything else runs the Worker.
+  "assets": { "directory": "./public" },
   "observability": { "enabled": true }
   // Secret (never commit): npx wrangler secret put ENCRYPTION_KEY   (e.g. `openssl rand -base64 32`)
 }

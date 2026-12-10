@@ -17,8 +17,9 @@ import {
   type Location,
   type TenantToken,
 } from "./propertyboss";
+import { prepareBooking, prepareCancel } from "./parking";
 import { matchVehicle, normalizePlate, seal, unseal, UserStore, type UserRecord, type Vehicle } from "./store";
-import { ceilQuarter, dateToLocalParts, fmt, hoursToIso, isoHours, localToDate, maskPhone } from "./util";
+import { fmt, isoHours } from "./util";
 
 type Result = ToolResult;
 const ok = (text: string, data?: unknown): Result => ({
@@ -465,76 +466,17 @@ export function registerTools(server: McpServer, s: Session) {
     },
     wrap(async (a) => {
       const u = await s.user();
-      const loc = await s.location();
-      const tz = loc.timezone;
       const r = resolveVehicleOrPlate(u, a.vehicle);
       if ("error" in r) return err(r.error);
-
-      const maxH = isoHours(loc.guestPolicy.maxDuration) || 48;
-      if (a.hours > maxH) return err(`Max is ${maxH} hours.`);
-
-      const now = new Date();
-      let start: Date | undefined;
-      let startDate: string | undefined;
-      let startTime: string | undefined;
-      if (a.start) {
-        start = ceilQuarter(localToDate(a.start, tz));
-        if (start.getTime() <= now.getTime() + 60000) start = undefined; // treat as "now"
-      }
-      if (start) {
-        const ahead = (start.getTime() - now.getTime()) / 3.6e6;
-        const maxAhead = isoHours(loc.guestPolicy.futureMax) || 168;
-        if (ahead > maxAhead) return err(`Start can be at most ${maxAhead} hours ahead.`);
-        ({ date: startDate, time: startTime } = dateToLocalParts(start, tz));
-      }
-      const begin = start ?? now;
-      const end = new Date(begin.getTime() + a.hours * 3.6e6);
-
-      const name = a.guest_name || u.name;
-      const email = a.email || u.email;
-      const tel = (a.phone || u.phone).replace(/[^\d+]/g, "");
-
-      const token = await s.token(u);
-      const usage = summarizeUsage(await s.pb.tenantUsage(u.locationId, token).catch(() => null));
-      const warnings = usage.filter((w) => w.availableHours < a.hours).map((w) => `Only ${w.availableHours} h left for "${w.limit}".`);
-
-      const preview = {
-        unit: u.unitDisplay,
-        vehicle: r.vehicle ? `${r.vehicle.nickname} (${r.plate})` : r.plate,
-        start: start ? fmt(start, tz) : `now (${fmt(now, tz)})`,
-        end: fmt(end, tz),
-        hours: a.hours,
-        name,
-        email,
-        phone: maskPhone(tel),
-        space: loc.guestPolicy.space,
-        usage: usage.map((w) => `${w.limit}: ${w.usedDisplay} used, ${w.availableHours} h left`),
-        warnings,
-      };
-
+      const b = await prepareBooking(s, u, { ...a, plate: r.plate, vehicle: r.vehicle });
+      if (!b.ok) return err(b.error);
       if (!a.confirm) {
         return ok(
           "PREVIEW ONLY – nothing was booked. Show this to the user and ask them to confirm. Then call again with the same arguments and confirm: true.",
-          preview,
+          b.preview,
         );
       }
-
-      const pt = await s.pb.permitToken(u.locationId, loc.guestPolicy.id, u.unitKey, await s.passcode(u));
-      const d = await s.pb.createGuestPermit({
-        location: loc,
-        permitToken: pt.token,
-        plate: r.plate,
-        duration: hoursToIso(a.hours),
-        startDate,
-        startTime,
-        name,
-        email,
-        tel,
-        unitDisplay: u.unitDisplay,
-      });
-      const [p] = summarizePermits(d);
-      if (!p) return err("The site did not return a permit. Check list_permits before retrying.");
-      return ok("Booked.", { ...preview, permit_id: p.id, start: fmt(p.start, tz), end: fmt(p.end, tz), url: p.url, status: p.status });
+      return ok("Booked.", { ...b.preview, ...(await b.submit()) });
     }),
   );
 
@@ -554,18 +496,10 @@ export function registerTools(server: McpServer, s: Session) {
     },
     wrap(async (a) => {
       const u = await s.user();
-      const loc = await s.location();
-      const [p] = summarizePermits(await s.pb.permit(a.permit_id));
-      if (!p) return err("Permit not found.");
-      const d = await s.pb.permit(a.permit_id);
-      const raw = d?.permits?.items?.[a.permit_id];
-      if (raw?.tenant && raw.tenant !== u.tenantId) return err("That permit is not for your unit.");
-      if (p.status === "ended" || p.status === "cancelled") return err(`Permit is already ${p.status}.`);
-      const info = { permit_id: p.id, plate: p.plate, start: fmt(p.start, loc.timezone), end: p.end && fmt(p.end, loc.timezone), status: p.status };
-      if (!a.confirm) return ok("PREVIEW ONLY – nothing was cancelled. Ask the user to confirm, then call again with confirm: true.", info);
-      const res = await s.pb.cancelPermit(a.permit_id, a.notify || u.email, await s.token(u));
-      const [after] = summarizePermits(res);
-      return ok("Cancelled.", { ...info, now: after ? { status: after.status, end: after.end && fmt(after.end, loc.timezone) } : undefined });
+      const c = await prepareCancel(s, u, a.permit_id);
+      if (!c.ok) return err(c.error);
+      if (!a.confirm) return ok("PREVIEW ONLY – nothing was cancelled. Ask the user to confirm, then call again with confirm: true.", c.info);
+      return ok("Cancelled.", { ...c.info, now: await c.submit(a.notify) });
     }),
   );
 

@@ -53,26 +53,31 @@ button.secondary{background:transparent;color:inherit;border:1px solid #8888}
   );
 }
 
-/** Units grouped by building, in number order. Falls back to a text field. */
-function unitField(units: Record<string, string>, selected = ""): string {
-  const keys = Object.keys(units);
-  if (!keys.length) return `<input id="unit" name="unit" required placeholder="Building 14 unit 20" value="${esc(selected)}" autocomplete="off">`;
+/** Units sorted by building and number, with a group (building) and label. */
+export function unitOptions(units: Record<string, string>) {
   const parse = (k: string) => {
     const m = k.match(/^BLD(\d+)UNIT(\d+)(.*)$/i);
-    return m ? { b: +m[1], u: +m[2], rest: m[3], label: `Building ${m[1]}, unit ${m[2]}${m[3]}` } : { b: Infinity, u: 0, rest: k, label: units[k] };
+    return m
+      ? { key: k, b: +m[1], u: +m[2], rest: m[3], group: `Building ${m[1]}`, label: `Building ${m[1]}, unit ${m[2]}${m[3]}` }
+      : { key: k, b: Infinity, u: 0, rest: k, group: "Other", label: units[k] || k };
   };
+  return Object.keys(units)
+    .map(parse)
+    .sort((a, b) => a.b - b.b || a.u - b.u || a.rest.localeCompare(b.rest))
+    .map(({ key, group, label }) => ({ key, group, label }));
+}
+
+/** Units grouped by building, in number order. Falls back to a text field. */
+function unitField(units: Record<string, string>, selected = ""): string {
+  const opts = unitOptions(units);
+  if (!opts.length) return `<input id="unit" name="unit" required placeholder="Building 14 unit 20" value="${esc(selected)}" autocomplete="off">`;
   const groups = new Map<string, string[]>();
-  for (const k of keys.sort((x, y) => {
-    const a = parse(x), b = parse(y);
-    return a.b - b.b || a.u - b.u || a.rest.localeCompare(b.rest);
-  })) {
-    const p = parse(k);
-    const g = Number.isFinite(p.b) ? `Building ${p.b}` : "Other";
-    const sel = k === selected ? " selected" : "";
-    (groups.get(g) ?? groups.set(g, []).get(g)!).push(`<option value="${esc(k)}"${sel}>${esc(p.label)}</option>`);
+  for (const o of opts) {
+    const sel = o.key === selected ? " selected" : "";
+    (groups.get(o.group) ?? groups.set(o.group, []).get(o.group)!).push(`<option value="${esc(o.key)}"${sel}>${esc(o.label)}</option>`);
   }
-  const opts = [...groups].map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join("");
-  return `<select id="unit" name="unit" required><option value="" disabled${selected ? "" : " selected"}>Choose your unit</option>${opts}</select>`;
+  const html = [...groups].map(([g, o]) => `<optgroup label="${esc(g)}">${o.join("")}</optgroup>`).join("");
+  return `<select id="unit" name="unit" required><option value="" disabled${selected ? "" : " selected"}>Choose your unit</option>${html}</select>`;
 }
 
 async function renderForm(env: Env, request: Request, error?: string, values: Record<string, string> = {}) {
@@ -152,60 +157,16 @@ export const authHandler = {
         page(`<p class="err">Invalid authorization request: ${esc((e as Error).message)}</p>`, undefined, 400),
       );
 
-    const pb = new PropertyBoss(site(env));
-    let loc;
-    try {
-      loc = await pb.location();
-    } catch (e) {
-      console.error("location lookup failed", e);
-      return fail(`The parking site did not answer (${(e as Error).message}). Try again in a minute.`);
-    }
-    const unit = resolveUnit(values.unit, loc.units);
-    if (!unit) return fail(`"${values.unit}" is not a unit at this property. Try "Building 14 unit 20".`);
-    if (!/^\S+@\S+\.\S+$/.test(values.email)) return fail("Enter a valid email.");
-    const passcode = String(form.get("passcode") ?? "").trim();
-    if (!passcode) return fail("Enter your resident passcode.");
-
-    let tenant;
-    try {
-      tenant = await pb.tenantLogin(loc.id, unit.key, passcode);
-    } catch (e) {
-      const st = e instanceof ApiError ? e.status : 0;
-      return fail(st === 401 || st === 400 ? "That unit and passcode do not match." : "Could not check your passcode: " + (e as Error).message);
-    }
-
-    const store = new UserStore(env.USERS);
-    const userId = await makeUserId(site(env).slug, unit.key, values.email);
-    const existing = await store.get(userId);
-    const name = values.name || existing?.name || "";
-    const phone = values.phone || existing?.phone || "";
-    if (!name || !phone) return fail("First sign-in: enter your name and phone. The parking site requires both on every permit.");
-
-    let approved;
-    try {
-      approved = await env.OAUTH_PROVIDER.approveConsent(request, handle);
-    } catch (e) {
-      return fail("This sign-in form expired. Please submit again.");
-    }
-
-    const now = new Date().toISOString();
-    const rec: UserRecord = {
-      userId,
-      site: site(env).slug,
-      locationId: loc.id,
-      unitKey: unit.key,
-      unitDisplay: tenant.display || unit.display,
-      tenantId: tenant.tenantId,
-      name,
-      email: values.email,
-      phone,
-      passcode: await seal(env.ENCRYPTION_KEY, userId, passcode),
-      vehicles: [], // vehicles live in the unit record
-      createdAt: existing?.createdAt || now,
-      updatedAt: now,
-    };
-    await store.put(rec);
-
+    const res = await signInResident(env, { ...values, passcode: String(form.get("passcode") ?? "").trim() }, async () => {
+      try {
+        return await env.OAUTH_PROVIDER.approveConsent(request, handle);
+      } catch {
+        return null;
+      }
+    });
+    if (!res.ok) return fail(res.error);
+    const { rec, approved } = res;
+    const userId = rec.userId;
     const { redirectTo } = await env.OAUTH_PROVIDER.completeAuthorization({
       request: approved.request,
       userId,
@@ -218,3 +179,77 @@ export const authHandler = {
     return new Response(null, { status: 302, headers: h });
   },
 };
+
+const MAX_FAILS = 10; // wrong passcodes per unit per hour
+
+/**
+ * Check a resident's unit and passcode with the parking site and save their
+ * profile. Used by the OAuth sign-in page and the web app. `beforeSave` runs
+ * after the passcode is verified and before anything is stored; if it returns
+ * null the sign-in stops.
+ */
+export async function signInResident<T>(
+  env: Env,
+  v: { unit: string; passcode: string; email: string; name?: string; phone?: string },
+  beforeSave: () => Promise<T | null> = async () => true as T,
+): Promise<{ ok: true; rec: UserRecord; approved: T } | { ok: false; error: string }> {
+  const bad = (error: string) => ({ ok: false as const, error });
+  const pb = new PropertyBoss(site(env));
+  let loc;
+  try {
+    loc = await pb.location();
+  } catch (e) {
+    console.error("location lookup failed", e);
+    return bad(`The parking site did not answer (${(e as Error).message}). Try again in a minute.`);
+  }
+  const unit = resolveUnit(v.unit, loc.units);
+  if (!unit) return bad(`"${v.unit}" is not a unit at this property.`);
+  const email = v.email.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return bad("Enter a valid email.");
+  if (!v.passcode) return bad("Enter your resident passcode.");
+
+  const failKey = `fail:${site(env).slug}:${unit.key}`;
+  const fails = Number((await env.USERS.get(failKey)) || 0);
+  if (fails >= MAX_FAILS) return bad("Too many wrong passcodes for this unit. Try again in an hour.");
+
+  let tenant;
+  try {
+    tenant = await pb.tenantLogin(loc.id, unit.key, v.passcode);
+  } catch (e) {
+    const st = e instanceof ApiError ? e.status : 0;
+    if (st === 401 || st === 400) {
+      await env.USERS.put(failKey, String(fails + 1), { expirationTtl: 3600 });
+      return bad("That unit and passcode do not match.");
+    }
+    return bad("Could not check your passcode: " + (e as Error).message);
+  }
+
+  const store = new UserStore(env.USERS);
+  const userId = await makeUserId(site(env).slug, unit.key, email);
+  const existing = await store.get(userId);
+  const name = v.name?.trim() || existing?.name || "";
+  const phone = v.phone?.trim() || existing?.phone || "";
+  if (!name || !phone) return bad("First sign-in: enter your name and phone. The parking site requires both on every permit.");
+
+  const approved = await beforeSave();
+  if (approved === null) return bad("This sign-in form expired. Please submit again.");
+
+  const now = new Date().toISOString();
+  const rec: UserRecord = {
+    userId,
+    site: site(env).slug,
+    locationId: loc.id,
+    unitKey: unit.key,
+    unitDisplay: tenant.display || unit.display,
+    tenantId: tenant.tenantId,
+    name,
+    email,
+    phone,
+    passcode: await seal(env.ENCRYPTION_KEY, userId, v.passcode),
+    vehicles: [], // vehicles live in the unit record
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  };
+  await store.put(rec);
+  return { ok: true, rec, approved };
+}

@@ -2,6 +2,7 @@ import OAuthProvider from "@cloudflare/workers-oauth-provider";
 import { authHandler, type Env, type Props } from "./auth";
 import { McpServer } from "./mcp";
 import { registerTools, Session } from "./tools";
+import { handleApi } from "./web";
 
 /** MCP endpoint. The OAuth provider has already checked the bearer token and set ctx.props. */
 const mcpHandler = {
@@ -31,6 +32,8 @@ const makeProvider = (env: Env) =>
 
 export default {
   fetch(request, env, ctx) {
+    // Web app API (cookie sessions). The app's static files are served from public/.
+    if (new URL(request.url).pathname.startsWith("/api/")) return handleApi(request, env);
     provider ??= makeProvider(env);
     return provider.fetch(request, env, ctx);
   },

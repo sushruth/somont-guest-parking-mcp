@@ -15,6 +15,17 @@ Booking, cancelling and sending always return a **preview first**. The assistant
 
 Every tool carries accurate MCP annotations. Reads and the two preview tools are marked read-only, so clients that ask before every write (such as Gemini) do not ask for them. Writes that change or remove data are marked destructive.
 
+## Web app
+
+`https://parking.sushruth.dev` is also a small installable web app (PWA) for one-tap parking:
+
+- Sign in once with unit, passcode and email. The session never expires while you use the app; only **Sign out** ends it.
+- Each saved car has **1h · 2h · 3h · 5h · overnight** (to 7 AM). One tap books from now. An active permit shows its end time and a **Cancel** button.
+- **+** adds a car (name, plate, other names). **Edit** to rename or delete cars.
+- Light and dark mode follow the device. Add it to the home screen to use it like an app.
+
+Cars are the same unit-shared list the MCP tools use. Ten wrong passcodes for a unit lock sign-in (web and MCP) for an hour.
+
 ## Connect
 
 Add the server URL to any MCP client that supports remote servers with OAuth:

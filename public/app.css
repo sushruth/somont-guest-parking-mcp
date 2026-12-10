@@ -19,6 +19,7 @@
   --on-solid: #121213;
   --grain: 0.07;
   --scrim: rgba(0, 0, 0, 0.5);
+  --well: rgba(0, 0, 0, 0.22);
   color-scheme: dark light;
   font-family: "Google Sans Flex", "Google Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 16px;
@@ -44,6 +45,7 @@
     --on-solid: #f6f5f2;
     --grain: 0.05;
     --scrim: rgba(30, 30, 28, 0.25);
+    --well: rgba(20, 20, 18, 0.035);
   }
 }
 
@@ -105,20 +107,20 @@ ul { list-style: none; margin: 0; padding: 0; }
 /* Split cards: name and plate on top, action chips below a hairline. */
 ul.cars { display: grid; gap: 10px; }
 li.car { border-radius: 20px; overflow: hidden; transition: opacity .2s; }
-.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 13px 18px; }
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 17px 16px 16px 18px; }
 .name { font-weight: 560; font-size: 15.5px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; min-width: 0; }
-.acts { display: flex; align-items: center; gap: 6px; padding: 10px 10px 10px; border-top: 1px solid var(--hair); }
+.acts { display: flex; align-items: center; gap: 6px; padding: 7px 8px; border-top: 1px solid var(--hair); background: var(--well); }
 .chip {
-  flex: 1; display: grid; place-items: center; height: 36px; padding: 0 8px;
-  border-radius: 11px; background: var(--glass-2); border: 1px solid var(--hair);
+  flex: 1; display: grid; place-items: center; height: 30px; padding: 0 8px;
+  border-radius: 999px; background: var(--glass-2); border: 1px solid var(--hair);
   box-shadow: inset 0 1px 0 var(--hair-top);
-  font-weight: 560; font-size: 14px; font-variant-numeric: tabular-nums;
+  font-weight: 560; font-size: 13px; font-variant-numeric: tabular-nums;
   transition: transform .12s ease, background-color .12s ease;
 }
 .chip:active:not(:disabled) { transform: scale(.96); background: var(--glass-3); }
-.chip.cancel { flex: none; color: var(--danger); padding: 0 16px; }
-.chip svg { width: 17px; height: 17px; fill: currentColor; }
-.when { flex: 1; display: inline-flex; align-items: center; gap: 7px; padding-left: 8px; font-size: 13.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.chip.cancel { flex: none; color: var(--danger); padding: 0 14px; }
+.chip svg { width: 15px; height: 15px; fill: currentColor; }
+.when { flex: 1; display: inline-flex; align-items: center; gap: 7px; padding-left: 10px; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .on .when { color: var(--accent); }
 .when::before { content: ""; width: 6px; height: 6px; border-radius: 50%; box-sizing: border-box; flex: none; }
 .on .when::before { background: var(--accent); }

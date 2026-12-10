@@ -107,17 +107,24 @@ function moon() {
   return [icon(MOON), h("span.sr", {}, "Overnight")];
 }
 
+/** A mini license plate: letters and digits in different colors so it reads at a glance. */
+function plate(text) {
+  const runs = String(text).toUpperCase().match(/[A-Z]+|[0-9]+|[^A-Z0-9]+/g) || [];
+  return h("span.plate", { "aria-label": `Plate ${text}` },
+    runs.map((r) => h(/[0-9]/.test(r) ? "span.d" : "span.l", {}, r)));
+}
+
 function permitLine(p) {
   if (!p) return null;
-  return p.status === "upcoming" ? `from ${p.start} to ${p.end}` : `until ${p.end}`;
+  return p.status === "upcoming" ? `${p.start} – ${p.end}` : `until ${p.end}`;
 }
 
 function carRow(car) {
   const p = car.permit;
   const li = h("li.car" + (p ? (p.status === "upcoming" ? ".up" : ".on") : ""), {},
     h("div.who", {},
-      h("div.name", {}, car.nickname),
-      h("div.meta", {}, permitLine(p) || car.plate)));
+      h("div.name", {}, car.nickname === car.plate ? plate(car.plate) : car.nickname),
+      h("div.meta", {}, car.plate && car.nickname !== car.plate ? plate(car.plate) : null, p ? h("span.when", {}, permitLine(p)) : null)));
   if (editing) {
     li.addEventListener("click", () => openCar(car));
     return li;

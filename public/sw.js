@@ -1,5 +1,5 @@
 // Offline shell. The API is never cached: parking state must be live.
-const CACHE = "parking-v4";
+const CACHE = "parking-v5";
 const SHELL = ["/", "/app.css", "/app.js", "/manifest.webmanifest", "/icons/icon.svg"];
 
 self.addEventListener("install", (e) => {

@@ -114,15 +114,32 @@ ul.parked { display: grid; gap: 10px; margin: 0 -8px 28px; }
 .parked li.car { border-radius: 22px; padding: 14px 12px 14px 20px; }
 li.car .who { flex: 1; min-width: 0; }
 .name { font-weight: 560; font-size: 16.5px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
-.meta { color: var(--muted); font-size: 13px; margin-top: 2px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }
-.on .meta { color: var(--accent); letter-spacing: 0; }
-.up .meta { letter-spacing: 0; }
-.on .meta::before, .up .meta::before {
-  content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-  margin-right: 7px; vertical-align: 1px; box-sizing: border-box;
+.meta { color: var(--muted); font-size: 13px; margin-top: 5px; font-variant-numeric: tabular-nums;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
+.plate { white-space: nowrap; flex: none; }
+.on .when { color: var(--accent); }
+.meta .when { display: inline-flex; align-items: center; gap: 6px; }
+.on .when::before, .up .when::before {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; box-sizing: border-box; flex: none;
 }
-.on .meta::before { background: var(--accent); }
-.up .meta::before { border: 1.5px solid var(--muted); }
+.on .when::before { background: var(--accent); }
+.up .when::before { border: 1.5px solid var(--muted); }
+
+/* Mini license plate: light plate, navy letters, red digits, two bolt holes. */
+.plate {
+  --plate: #f4f2ec; --ink: #233a80; --num: #b8323a; --rim: rgba(35, 58, 128, .32);
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px 0 7px;
+  border-radius: 5px; background: var(--plate);
+  box-shadow: inset 0 0 0 1px var(--rim), inset 0 0 0 2.5px var(--plate), inset 0 0 0 3px rgba(35, 58, 128, .12);
+  background-image:
+    radial-gradient(circle at 4px 4px, rgba(0, 0, 0, .22) 0 1px, transparent 1.4px),
+    radial-gradient(circle at calc(100% - 4px) 4px, rgba(0, 0, 0, .22) 0 1px, transparent 1.4px);
+  font-family: "Oswald", "Arial Narrow", sans-serif; font-weight: 500; font-size: 13px; line-height: 1;
+  letter-spacing: .07em; color: var(--ink); text-transform: uppercase; font-variant-numeric: normal;
+  padding-top: 1px;
+}
+.plate .d { color: var(--num); }
+.name .plate { height: 22px; font-size: 14px; vertical-align: 1px; }
 
 .acts { display: flex; gap: 5px; }
 .acts button {

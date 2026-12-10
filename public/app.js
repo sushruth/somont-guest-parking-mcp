@@ -162,15 +162,19 @@ function render() {
         [unit ? `Building ${unit[1]}, Unit ${unit[2]}` : data.unit, data.hoursLeft != null ? `${data.hoursLeft}h left this week` : null]
           .filter(Boolean).join(" · "))),
     h("button.link", { type: "button", onclick: () => { editing = !editing; render(); } }, editing ? "Done" : "Edit"));
-  const list = data.cars.length
-    ? h("ul", {}, data.cars.map(carRow))
-    : h("p.empty", {}, "Add a car with +");
-  const others = data.others?.length && !editing
-    ? [h("h3", {}, "Other permits"), h("ul", {}, data.others.map((o) => carRow({ nickname: o.plate, plate: o.plate, permit: o.permit })))]
-    : [];
+  // Parked cars (and permits for unsaved plates) sit on top as cards; the rest is a plain list.
+  const parked = editing ? [] : [
+    ...data.cars.filter((c) => c.permit),
+    ...(data.others || []).map((o) => ({ nickname: o.plate, plate: o.plate, permit: o.permit })),
+  ];
+  const rest = editing ? data.cars : data.cars.filter((c) => !c.permit);
+  const list = data.cars.length || parked.length
+    ? [parked.length ? h("ul.parked", {}, parked.map(carRow)) : null, rest.length ? h("ul.plain", {}, rest.map(carRow)) : null]
+    : [h("p.empty", {}, "Add a car with +")];
+  const others = [];
   const footer = editing ? h("button.link", { type: "button", onclick: logout, style: "display:block;margin:24px auto" }, "Sign out") : null;
   app.className = editing ? "edit" : "";
-  app.replaceChildren(head, list, ...others, footer || "");
+  app.replaceChildren(head, ...list.filter(Boolean), ...others, footer || "");
   if (!$(".fab")) document.body.append(h("button.fab", { type: "button", "aria-label": "Add car", onclick: () => openCar() }, icon(PLUS)));
 }
 

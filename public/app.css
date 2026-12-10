@@ -81,10 +81,10 @@ body::after {
   mix-blend-mode: overlay;
 }
 
-main { max-width: 34rem; margin: 0 auto; padding: 0 16px; }
+main { max-width: 34rem; margin: 0 auto; padding: 0 20px; }
 
 /* Glass surface: translucent fill, blur, hairline border, a 1px light inner top edge. */
-.glass, li.car, dialog, #toast, .fab {
+.glass, .parked li.car, dialog, #toast, .fab {
   background: var(--glass);
   -webkit-backdrop-filter: blur(24px) saturate(1.15);
           backdrop-filter: blur(24px) saturate(1.15);
@@ -92,7 +92,7 @@ main { max-width: 34rem; margin: 0 auto; padding: 0 16px; }
   box-shadow: inset 0 1px 0 var(--hair-top);
 }
 
-header { display: flex; align-items: flex-start; gap: 8px; padding: 28px 4px 18px; }
+header { display: flex; align-items: flex-start; gap: 8px; padding: 36px 4px 28px; }
 h1 { font-size: 21px; font-weight: 600; margin: 0; letter-spacing: -0.015em; font-variation-settings: "opsz" 32; }
 .sub { color: var(--muted); font-size: 13.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .grow { flex: 1; min-width: 0; }
@@ -103,11 +103,15 @@ button:disabled { cursor: default; }
 
 ul { list-style: none; margin: 0; padding: 0; }
 li.car {
-  display: flex; align-items: center; gap: 12px;
-  border-radius: 20px;
-  padding: 12px 12px 12px 18px; margin-bottom: 8px; min-height: 68px;
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 0; min-height: 72px;
   transition: opacity .2s;
 }
+/* Plain list: rows on the background, thin dividers between them. */
+.plain li.car + li.car { border-top: 1px solid var(--hair); }
+/* Parked: the only cards on the page. */
+ul.parked { display: grid; gap: 10px; margin: 0 -8px 28px; }
+.parked li.car { border-radius: 22px; padding: 14px 12px 14px 20px; }
 li.car .who { flex: 1; min-width: 0; }
 .name { font-weight: 560; font-size: 16.5px; letter-spacing: -0.005em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: capitalize; }
 .meta { color: var(--muted); font-size: 13px; margin-top: 2px; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; }

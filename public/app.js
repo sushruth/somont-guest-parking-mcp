@@ -90,18 +90,21 @@ async function showLogin(error = "") {
 
 // ---------- Main list ----------
 
-// Moon (bold) from Phosphor Icons, MIT licence: https://phosphoricons.com
+// Moon and plus (bold) from Phosphor Icons, MIT licence: https://phosphoricons.com
 const MOON = "M236.37,139.4a12,12,0,0,0-12-3A84.07,84.07,0,0,1,119.6,31.59a12,12,0,0,0-15-15A108.86,108.86,0,0,0,49.69,55.07,108,108,0,0,0,136,228a107.09,107.09,0,0,0,64.93-21.69,108.86,108.86,0,0,0,38.44-54.94A12,12,0,0,0,236.37,139.4Zm-49.88,47.74A84,84,0,0,1,68.86,69.51,84.93,84.93,0,0,1,92.27,48.29Q92,52.13,92,56A108.12,108.12,0,0,0,200,164q3.87,0,7.71-.27A84.79,84.79,0,0,1,186.49,187.14Z";
-function moon() {
+const PLUS = "M228,128a12,12,0,0,1-12,12H140v76a12,12,0,0,1-24,0V140H40a12,12,0,0,1,0-24h76V40a12,12,0,0,1,24,0v76h76A12,12,0,0,1,228,128Z";
+function icon(d) {
   const ns = "http://www.w3.org/2000/svg";
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 256 256");
   svg.setAttribute("aria-hidden", "true");
   const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", MOON);
+  path.setAttribute("d", d);
   svg.append(path);
-  const label = h("span.sr", {}, "Overnight");
-  return [svg, label];
+  return svg;
+}
+function moon() {
+  return [icon(MOON), h("span.sr", {}, "Overnight")];
 }
 
 function permitLine(p) {
@@ -168,7 +171,7 @@ function render() {
   const footer = editing ? h("button.link", { type: "button", onclick: logout, style: "display:block;margin:24px auto" }, "Sign out") : null;
   app.className = editing ? "edit" : "";
   app.replaceChildren(head, list, ...others, footer || "");
-  if (!$(".fab")) document.body.append(h("button.fab", { type: "button", "aria-label": "Add car", onclick: () => openCar() }, "+"));
+  if (!$(".fab")) document.body.append(h("button.fab", { type: "button", "aria-label": "Add car", onclick: () => openCar() }, icon(PLUS)));
 }
 
 async function load() {

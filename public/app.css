@@ -30,12 +30,12 @@
 }
 @media (prefers-color-scheme: light) {
   :root {
-    --bg: #efeeea;
+    --bg: #e8e7e2;
     --light: rgba(255, 255, 255, 0.9);
-    --glass: rgba(255, 255, 255, 0.5);
-    --glass-2: rgba(255, 255, 255, 0.72);
+    --glass: rgba(255, 255, 255, 0.86);
+    --glass-2: rgba(255, 255, 255, 0.95);
     --glass-3: rgba(255, 255, 255, 0.95);
-    --hair: rgba(20, 20, 18, 0.08);
+    --hair: rgba(20, 20, 18, 0.09);
     --hair-top: rgba(255, 255, 255, 0.8);
     --text: #161615;
     --muted: #807f7a;
@@ -45,7 +45,7 @@
     --on-solid: #f6f5f2;
     --grain: 0.05;
     --scrim: rgba(30, 30, 28, 0.25);
-    --well: rgba(20, 20, 18, 0.035);
+    --well: rgba(20, 20, 18, 0.03);
   }
 }
 

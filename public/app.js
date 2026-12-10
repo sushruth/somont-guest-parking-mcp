@@ -121,18 +121,19 @@ function permitLine(p) {
 
 function carRow(car) {
   const p = car.permit;
+  const plateOnly = car.nickname === car.plate;
   const li = h("li.car" + (p ? (p.status === "upcoming" ? ".up" : ".on") : ""), {},
-    h("div.who", {},
-      h("div.name", {}, car.nickname === car.plate ? plate(car.plate) : car.nickname),
-      h("div.meta", {}, car.plate && car.nickname !== car.plate ? plate(car.plate) : null, p ? h("span.when", {}, permitLine(p)) : null)));
+    h("div.top", {},
+      h("div.name", {}, plateOnly ? "Other car" : car.nickname),
+      car.plate ? plate(car.plate) : null));
   if (editing) {
     li.addEventListener("click", () => openCar(car));
     return li;
   }
   const act = (label, fn, cls = "") =>
-    h("button" + cls, { type: "button", title: cls === ".night" ? "Overnight (to 7 AM)" : null, onclick: () => run(li, fn) }, label);
+    h("button.chip" + cls, { type: "button", title: cls === ".night" ? "Overnight (to 7 AM)" : null, onclick: () => run(li, fn) }, label);
   li.append(h("div.acts", {}, p
-    ? act("Cancel", () => api("POST", "cancel", { permit: p.id }), ".cancel")
+    ? [h("span.when", {}, permitLine(p)), act("Cancel", () => api("POST", "cancel", { permit: p.id }), ".cancel")]
     : [
         ...["1", "2", "3", "5"].map((n) => act(n + "h", () => api("POST", "park", { car: car.id, option: n }))),
         act(moon(), () => api("POST", "park", { car: car.id, option: "night" }), ".night"),
@@ -169,14 +170,14 @@ function render() {
         [unit ? `Building ${unit[1]}, Unit ${unit[2]}` : data.unit, data.hoursLeft != null ? `${data.hoursLeft}h left this week` : null]
           .filter(Boolean).join(" · "))),
     h("button.link", { type: "button", onclick: () => { editing = !editing; render(); } }, editing ? "Done" : "Edit"));
-  // Parked cars (and permits for unsaved plates) sit on top as cards; the rest is a plain list.
+  // Parked cars (and permits for unsaved plates) first, then the rest.
   const parked = editing ? [] : [
     ...data.cars.filter((c) => c.permit),
     ...(data.others || []).map((o) => ({ nickname: o.plate, plate: o.plate, permit: o.permit })),
   ];
   const rest = editing ? data.cars : data.cars.filter((c) => !c.permit);
   const list = data.cars.length || parked.length
-    ? [parked.length ? h("ul.parked", {}, parked.map(carRow)) : null, rest.length ? h("ul.plain", {}, rest.map(carRow)) : null]
+    ? [h("ul.cars", {}, [...parked, ...rest].map(carRow))]
     : [h("p.empty", {}, "Add a car with +")];
   const others = [];
   const footer = editing ? h("button.link", { type: "button", onclick: logout, style: "display:block;margin:24px auto" }, "Sign out") : null;
